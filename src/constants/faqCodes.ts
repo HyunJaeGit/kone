@@ -20,4 +20,5 @@ export const ROLE_TYPE_OPTIONS = [
   "학교관리자",
   "확인 필요",
   "보조교사",
+  "학생",
 ] as const satisfies readonly RoleType[];

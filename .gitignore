@@ -22,6 +22,7 @@ pnpm-debug.log*
 
 # Local FAQ backups and real work data exports
 k1-faq-backup-*.json
+/국기초FAQ.json
 
 # OS / editor
 .DS_Store

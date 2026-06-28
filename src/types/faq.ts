@@ -8,7 +8,8 @@ export type RoleType =
   | "교과목교사"
   | "학교관리자"
   | "확인 필요"
-  | "보조교사";
+  | "보조교사"
+  | "학생";
 
 export interface FaqCase {
   id: string;
