@@ -1,0 +1,30 @@
+# Dependencies
+/node_modules/
+
+# Build output
+/dist/
+/build/
+/.vite/
+
+# TypeScript incremental cache
+*.tsbuildinfo
+
+# Local environment
+.env
+.env.*
+*.local
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Local FAQ backups and real work data exports
+k1-faq-backup-*.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
