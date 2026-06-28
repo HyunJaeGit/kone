@@ -3,7 +3,7 @@ import { deleteFaq, getAllFaqs, saveFaq, saveFaqs, replaceFaqs } from "../db/faq
 import type { FaqCase, FaqFilters } from "../types/faq";
 import { buildDataset, findDuplicateIds, normalizeDataset, removeDuplicateFaqs } from "../utils/jsonDataset";
 import { filterFaqs } from "../utils/search";
-import { formatBackupTimestamp, toKstIsoString } from "../utils/date";
+import { formatBackupTimestamp } from "../utils/date";
 import { generateFaqId } from "../utils/id";
 
 type ImportMode = "replace" | "append" | "dedupe";
@@ -16,7 +16,18 @@ export function useFaqs(query: string, filters: FaqFilters) {
   const loadFaqs = useCallback(async () => {
     setLoading(true);
     const stored = await getAllFaqs();
-    setFaqs(stored.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)));
+    const { faqs: normalized } = normalizeDataset({
+      schemaVersion: "1.0.0",
+      datasetId: "k1-faq-dataset",
+      datasetName: "케이원 FAQ 사례 데이터",
+      exportedAt: "",
+      recordCount: stored.length,
+      faqs: stored,
+    });
+    if (JSON.stringify(stored) !== JSON.stringify(normalized)) {
+      await replaceFaqs(normalized);
+    }
+    setFaqs(normalized.sort((a, b) => b.registeredDate.localeCompare(a.registeredDate)));
     setLoading(false);
   }, []);
 
@@ -27,21 +38,17 @@ export function useFaqs(query: string, filters: FaqFilters) {
   const visibleFaqs = useMemo(() => filterFaqs(faqs, query, filters), [faqs, query, filters]);
 
   const createFaq = useCallback(
-    async (input: Omit<FaqCase, "id" | "sourceId" | "createdAt" | "updatedAt">) => {
+    async (input: Omit<FaqCase, "id"> & { id?: string }) => {
       const question = input.question.trim();
       if (faqs.some((faq) => faq.question.trim() === question)) {
         throw new Error("동일한 질문이 이미 등록되어 있습니다.");
       }
 
-      const now = toKstIsoString();
       const faq: FaqCase = {
         ...input,
-        id: generateFaqId(faqs),
-        sourceId: "",
+        id: input.id || generateFaqId(faqs),
         question,
         answer: input.answer.trim(),
-        createdAt: now,
-        updatedAt: now,
       };
 
       await saveFaq(faq);
@@ -51,7 +58,7 @@ export function useFaqs(query: string, filters: FaqFilters) {
     [faqs],
   );
 
-  const updateFaq = useCallback(async (id: string, input: Omit<FaqCase, "id" | "createdAt" | "updatedAt">) => {
+  const updateFaq = useCallback(async (id: string, input: Omit<FaqCase, "id">) => {
     const current = faqs.find((faq) => faq.id === id);
     if (!current) {
       throw new Error("수정할 사례를 찾을 수 없습니다.");
@@ -67,8 +74,6 @@ export function useFaqs(query: string, filters: FaqFilters) {
       id,
       question,
       answer: input.answer.trim(),
-      createdAt: current.createdAt,
-      updatedAt: toKstIsoString(),
     };
 
     await saveFaq(updated);

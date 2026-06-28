@@ -1,7 +1,7 @@
 import type { FaqCase } from "../types/faq";
 
 const DB_NAME = "k1-faq-tool";
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const FAQ_STORE = "faqs";
 
 function openDatabase(): Promise<IDBDatabase> {
@@ -10,12 +10,24 @@ function openDatabase(): Promise<IDBDatabase> {
 
     request.onupgradeneeded = () => {
       const db = request.result;
-      if (!db.objectStoreNames.contains(FAQ_STORE)) {
-        const store = db.createObjectStore(FAQ_STORE, { keyPath: "id" });
+      const store = db.objectStoreNames.contains(FAQ_STORE)
+        ? request.transaction!.objectStore(FAQ_STORE)
+        : db.createObjectStore(FAQ_STORE, { keyPath: "id" });
+
+      if (!store.indexNames.contains("sourceId")) {
         store.createIndex("sourceId", "sourceId", { unique: false });
+      }
+      if (!store.indexNames.contains("portalName")) {
+        store.createIndex("portalName", "portalName", { unique: false });
+      }
+      if (!store.indexNames.contains("inquiryType")) {
         store.createIndex("inquiryType", "inquiryType", { unique: false });
-        store.createIndex("reviewStatus", "reviewStatus", { unique: false });
-        store.createIndex("important", "important", { unique: false });
+      }
+      if (!store.indexNames.contains("roleType")) {
+        store.createIndex("roleType", "roleType", { unique: false });
+      }
+      if (!store.indexNames.contains("registeredDate")) {
+        store.createIndex("registeredDate", "registeredDate", { unique: false });
       }
     };
 

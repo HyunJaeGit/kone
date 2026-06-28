@@ -1,80 +1,68 @@
-import { ChangeEvent, FormEvent, useMemo, useRef, useState } from "react";
+import { ChangeEvent, FormEvent, useRef, useState } from "react";
 import { Download, FileUp, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import {
-  INQUIRY_TYPES,
-  PORTAL_OPTIONS,
-  REVIEW_STATUS_LABELS,
-  REVIEW_STATUSES,
-  ROLE_OPTIONS,
+  INQUIRY_TYPE_OPTIONS,
+  PORTAL_NAME_OPTIONS,
+  ROLE_TYPE_OPTIONS,
 } from "./constants/faqCodes";
-import type { FaqCase, FaqFilters, InquiryType, Portal, ReviewStatus } from "./types/faq";
+import type { FaqCase, FaqFilters, InquiryType, PortalName, RoleType } from "./types/faq";
 import { useFaqs } from "./hooks/useFaqs";
-import { formatKoreanDateTime } from "./utils/date";
-import { DEFAULT_FILTERS, uniqueNonEmpty } from "./utils/search";
+import { inputDateToRegisteredDate, registeredDateToInputDate, toRegisteredDate } from "./utils/date";
+import { generateFaqId } from "./utils/id";
+import { DEFAULT_FILTERS } from "./utils/search";
 
 type ImportMode = "replace" | "append" | "dedupe";
 
 type FormState = {
-  sourceId: string;
+  id: string;
+  portalName: PortalName;
   inquiryType: InquiryType;
-  roles: string[];
+  roleType: RoleType;
   question: string;
   answer: string;
+  registeredDate: string;
   note: string;
-  reviewStatus: ReviewStatus;
-  important: boolean;
-  portal: "" | Portal;
-  category: string;
-  subCategory: string;
-  detail: string;
+  sourceId: string;
 };
 
-const emptyForm: FormState = {
-  sourceId: "",
-  inquiryType: "계정",
-  roles: ["확인 필요"],
-  question: "",
-  answer: "",
-  note: "",
-  reviewStatus: "needs_review",
-  important: false,
-  portal: "",
-  category: "",
-  subCategory: "",
-  detail: "",
-};
-
-function toFormState(faq: FaqCase): FormState {
+function getEmptyForm(existingFaqs: FaqCase[]): FormState {
   return {
-    sourceId: faq.sourceId,
-    inquiryType: faq.inquiryType,
-    roles: faq.roles,
-    question: faq.question,
-    answer: faq.answer,
-    note: faq.note,
-    reviewStatus: faq.reviewStatus,
-    important: faq.important,
-    portal: faq.portal ?? "",
-    category: faq.category ?? "",
-    subCategory: faq.subCategory ?? "",
-    detail: faq.detail ?? "",
+    id: generateFaqId(existingFaqs),
+    portalName: "국가기초학력지원포털",
+    inquiryType: "서비스이용",
+    roleType: "확인 필요",
+    question: "",
+    answer: "",
+    registeredDate: registeredDateToInputDate(toRegisteredDate()),
+    note: "",
+    sourceId: "",
   };
 }
 
-function toFaqInput(form: FormState) {
+function toFormState(faq: FaqCase): FormState {
   return {
-    sourceId: form.sourceId.trim(),
+    id: faq.id,
+    portalName: faq.portalName,
+    inquiryType: faq.inquiryType,
+    roleType: faq.roleType,
+    question: faq.question,
+    answer: faq.answer,
+    registeredDate: registeredDateToInputDate(faq.registeredDate),
+    note: faq.note,
+    sourceId: faq.sourceId,
+  };
+}
+
+function toFaqInput(form: FormState): Omit<FaqCase, "id"> {
+  return {
+    portalName: form.portalName,
     inquiryType: form.inquiryType,
-    roles: form.roles,
-    question: form.question,
-    answer: form.answer,
+    roleType: form.roleType,
+    question: form.question.trim(),
+    answer: form.answer.trim(),
+    registeredDate: inputDateToRegisteredDate(form.registeredDate),
     note: form.note.trim(),
-    reviewStatus: form.reviewStatus,
-    important: form.important,
-    portal: form.portal || undefined,
-    category: form.category.trim() || undefined,
-    subCategory: form.subCategory.trim() || undefined,
-    detail: form.detail.trim() || undefined,
+    sourceId: form.sourceId.trim(),
   };
 }
 
@@ -83,7 +71,7 @@ function App() {
   const [filters, setFilters] = useState<FaqFilters>(DEFAULT_FILTERS);
   const [importMode, setImportMode] = useState<ImportMode>("dedupe");
   const [editingFaq, setEditingFaq] = useState<FaqCase | null>(null);
-  const [form, setForm] = useState<FormState>(emptyForm);
+  const [form, setForm] = useState<FormState>(() => getEmptyForm([]));
   const [isFormOpen, setIsFormOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -100,12 +88,9 @@ function App() {
     exportJsonFile,
   } = useFaqs(query, filters);
 
-  const categoryOptions = useMemo(() => uniqueNonEmpty(faqs.map((faq) => faq.category)), [faqs]);
-  const subCategoryOptions = useMemo(() => uniqueNonEmpty(faqs.map((faq) => faq.subCategory)), [faqs]);
-
   const openCreateForm = () => {
     setEditingFaq(null);
-    setForm(emptyForm);
+    setForm(getEmptyForm(faqs));
     setIsFormOpen(true);
   };
 
@@ -143,8 +128,8 @@ function App() {
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    if (!form.question.trim() || !form.answer.trim() || form.roles.length === 0) {
-      setMessage("문의유형, 권한유형, 질문, 답변은 필수입니다.");
+    if (!form.portalName || !form.inquiryType || !form.roleType || !form.question.trim() || !form.answer.trim() || !form.registeredDate) {
+      setMessage("포털구분, 문의유형, 권한유형, 질문, 답변, 등록일자는 필수입니다.");
       return;
     }
 
@@ -152,8 +137,7 @@ function App() {
       if (editingFaq) {
         await updateFaq(editingFaq.id, toFaqInput(form));
       } else {
-        const { sourceId: _sourceId, ...createInput } = toFaqInput(form);
-        await createFaq(createInput);
+        await createFaq({ id: form.id, ...toFaqInput(form) });
       }
       setIsFormOpen(false);
     } catch (error) {
@@ -174,15 +158,6 @@ function App() {
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "삭제에 실패했습니다.");
     }
-  };
-
-  const toggleRole = (role: string) => {
-    setForm((current) => ({
-      ...current,
-      roles: current.roles.includes(role)
-        ? current.roles.filter((item) => item !== role)
-        : [...current.roles, role],
-    }));
   };
 
   return (
@@ -233,48 +208,26 @@ function App() {
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="질문, 답변, 권한유형, 원본 ID, 비고 검색"
+            placeholder="ID, 포털구분, 문의유형, 권한유형, 질문, 답변, 등록일자, 비고, 원본 ID 검색"
           />
         </label>
         <div className="filters">
+          <select value={filters.portalName} onChange={(event) => updateFilter("portalName", event.target.value as FaqFilters["portalName"])}>
+            <option value="all">포털구분 전체</option>
+            {PORTAL_NAME_OPTIONS.map((portalName) => (
+              <option key={portalName} value={portalName}>{portalName}</option>
+            ))}
+          </select>
           <select value={filters.inquiryType} onChange={(event) => updateFilter("inquiryType", event.target.value as FaqFilters["inquiryType"])}>
             <option value="all">문의유형 전체</option>
-            {INQUIRY_TYPES.map((type) => (
+            {INQUIRY_TYPE_OPTIONS.map((type) => (
               <option key={type} value={type}>{type}</option>
             ))}
           </select>
-          <select value={filters.role} onChange={(event) => updateFilter("role", event.target.value)}>
+          <select value={filters.roleType} onChange={(event) => updateFilter("roleType", event.target.value as FaqFilters["roleType"])}>
             <option value="all">권한유형 전체</option>
-            {ROLE_OPTIONS.map((role) => (
-              <option key={role} value={role}>{role}</option>
-            ))}
-          </select>
-          <select value={filters.reviewStatus} onChange={(event) => updateFilter("reviewStatus", event.target.value as FaqFilters["reviewStatus"])}>
-            <option value="all">검토상태 전체</option>
-            {REVIEW_STATUSES.map((status) => (
-              <option key={status} value={status}>{REVIEW_STATUS_LABELS[status]}</option>
-            ))}
-          </select>
-          <select value={filters.important} onChange={(event) => updateFilter("important", event.target.value as FaqFilters["important"])}>
-            <option value="all">중요 전체</option>
-            <option value="important">중요 사례</option>
-          </select>
-          <select value={filters.portal} onChange={(event) => updateFilter("portal", event.target.value as FaqFilters["portal"])}>
-            <option value="all">포털 전체</option>
-            {PORTAL_OPTIONS.map((portal) => (
-              <option key={portal} value={portal}>{portal}</option>
-            ))}
-          </select>
-          <select value={filters.category} onChange={(event) => updateFilter("category", event.target.value)}>
-            <option value="all">대분류 전체</option>
-            {categoryOptions.map((category) => (
-              <option key={category} value={category}>{category}</option>
-            ))}
-          </select>
-          <select value={filters.subCategory} onChange={(event) => updateFilter("subCategory", event.target.value)}>
-            <option value="all">중분류 전체</option>
-            {subCategoryOptions.map((category) => (
-              <option key={category} value={category}>{category}</option>
+            {ROLE_TYPE_OPTIONS.map((roleType) => (
+              <option key={roleType} value={roleType}>{roleType}</option>
             ))}
           </select>
         </div>
@@ -295,9 +248,9 @@ function App() {
             <article className="faq-card" key={faq.id}>
               <div className="card-head">
                 <div className="badges">
+                  <span className="badge">{faq.portalName}</span>
                   <span className="badge">{faq.inquiryType}</span>
-                  <span className={`badge status-${faq.reviewStatus}`}>{REVIEW_STATUS_LABELS[faq.reviewStatus]}</span>
-                  {faq.important && <span className="badge important">중요</span>}
+                  <span className="badge">{faq.roleType}</span>
                 </div>
                 <div className="card-actions">
                   <button type="button" className="icon-button" aria-label="수정" onClick={() => openEditForm(faq)}>
@@ -310,15 +263,14 @@ function App() {
               </div>
               <h2>{faq.question}</h2>
               <p className="answer">{faq.answer}</p>
-              {faq.note && <p className="note">{faq.note}</p>}
               <dl className="meta-grid">
-                <div><dt>권한유형</dt><dd>{faq.roles.join(", ")}</dd></div>
+                <div><dt>포털구분</dt><dd>{faq.portalName}</dd></div>
+                <div><dt>ID</dt><dd>{faq.id}</dd></div>
+                <div><dt>문의유형</dt><dd>{faq.inquiryType}</dd></div>
+                <div><dt>권한유형</dt><dd>{faq.roleType}</dd></div>
+                <div><dt>등록일자</dt><dd>{faq.registeredDate}</dd></div>
+                <div><dt>비고</dt><dd>{faq.note || "-"}</dd></div>
                 <div><dt>원본 ID</dt><dd>{faq.sourceId || "-"}</dd></div>
-                <div><dt>등록일</dt><dd>{formatKoreanDateTime(faq.createdAt)}</dd></div>
-                <div><dt>수정일</dt><dd>{formatKoreanDateTime(faq.updatedAt)}</dd></div>
-                {faq.portal && <div><dt>포털</dt><dd>{faq.portal}</dd></div>}
-                {faq.category && <div><dt>대분류</dt><dd>{faq.category}</dd></div>}
-                {faq.subCategory && <div><dt>중분류</dt><dd>{faq.subCategory}</dd></div>}
               </dl>
             </article>
           ))
@@ -335,51 +287,42 @@ function App() {
               </button>
             </div>
             <div className="form-grid">
-              {editingFaq && (
-                <label>
-                  원본 ID
-                  <input value={form.sourceId} onChange={(event) => setForm({ ...form, sourceId: event.target.value })} />
-                </label>
-              )}
+              <label>
+                포털구분
+                <select value={form.portalName} onChange={(event) => setForm({ ...form, portalName: event.target.value as PortalName })} required>
+                  {PORTAL_NAME_OPTIONS.map((portalName) => <option key={portalName} value={portalName}>{portalName}</option>)}
+                </select>
+              </label>
+              <label>
+                ID
+                <input value={form.id} readOnly />
+              </label>
               <label>
                 문의유형
-                <select value={form.inquiryType} onChange={(event) => setForm({ ...form, inquiryType: event.target.value as InquiryType })}>
-                  {INQUIRY_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
+                <select value={form.inquiryType} onChange={(event) => setForm({ ...form, inquiryType: event.target.value as InquiryType })} required>
+                  {INQUIRY_TYPE_OPTIONS.map((type) => <option key={type} value={type}>{type}</option>)}
                 </select>
               </label>
               <label>
-                검토 상태
-                <select value={form.reviewStatus} onChange={(event) => setForm({ ...form, reviewStatus: event.target.value as ReviewStatus })}>
-                  {REVIEW_STATUSES.map((status) => <option key={status} value={status}>{REVIEW_STATUS_LABELS[status]}</option>)}
+                권한유형
+                <select value={form.roleType} onChange={(event) => setForm({ ...form, roleType: event.target.value as RoleType })} required>
+                  {ROLE_TYPE_OPTIONS.map((roleType) => <option key={roleType} value={roleType}>{roleType}</option>)}
                 </select>
               </label>
               <label>
-                포털
-                <select value={form.portal} onChange={(event) => setForm({ ...form, portal: event.target.value as FormState["portal"] })}>
-                  <option value="">선택 안 함</option>
-                  {PORTAL_OPTIONS.map((portal) => <option key={portal} value={portal}>{portal}</option>)}
-                </select>
+                등록일자
+                <input
+                  type="date"
+                  value={form.registeredDate}
+                  onChange={(event) => setForm({ ...form, registeredDate: event.target.value })}
+                  required
+                />
               </label>
               <label>
-                대분류
-                <input value={form.category} onChange={(event) => setForm({ ...form, category: event.target.value })} />
-              </label>
-              <label>
-                중분류
-                <input value={form.subCategory} onChange={(event) => setForm({ ...form, subCategory: event.target.value })} />
+                원본 ID
+                <input value={form.sourceId} onChange={(event) => setForm({ ...form, sourceId: event.target.value })} />
               </label>
             </div>
-            <fieldset>
-              <legend>권한유형</legend>
-              <div className="role-grid">
-                {ROLE_OPTIONS.map((role) => (
-                  <label className="check-label" key={role}>
-                    <input type="checkbox" checked={form.roles.includes(role)} onChange={() => toggleRole(role)} />
-                    {role}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
             <label>
               질문
               <textarea rows={3} value={form.question} onChange={(event) => setForm({ ...form, question: event.target.value })} required />
@@ -391,14 +334,6 @@ function App() {
             <label>
               비고
               <textarea rows={2} value={form.note} onChange={(event) => setForm({ ...form, note: event.target.value })} />
-            </label>
-            <label>
-              상세 처리 절차
-              <textarea rows={3} value={form.detail} onChange={(event) => setForm({ ...form, detail: event.target.value })} />
-            </label>
-            <label className="check-label important-toggle">
-              <input type="checkbox" checked={form.important} onChange={(event) => setForm({ ...form, important: event.target.checked })} />
-              중요 사례
             </label>
             <div className="modal-actions">
               <button type="button" className="ghost" onClick={() => setIsFormOpen(false)}>취소</button>

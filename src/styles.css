@@ -162,7 +162,7 @@ h1 {
 
 .filters {
   display: grid;
-  grid-template-columns: repeat(7, minmax(132px, 1fr));
+  grid-template-columns: repeat(3, minmax(160px, 1fr));
   gap: 8px;
 }
 
@@ -227,26 +227,6 @@ h1 {
   padding: 0 10px;
   font-size: 0.78rem;
   font-weight: 750;
-}
-
-.status-confirmed {
-  background: #e4f5ec;
-  color: #166236;
-}
-
-.status-needs_review {
-  background: #fff4d8;
-  color: #76530d;
-}
-
-.status-deprecated {
-  background: #f0e8e6;
-  color: #874234;
-}
-
-.important {
-  background: #ffe6e6;
-  color: #9a2735;
 }
 
 .faq-card h2 {
@@ -356,12 +336,6 @@ legend {
   padding: 0 6px;
 }
 
-.role-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px 12px;
-}
-
 .check-label {
   display: flex;
   min-width: 0;
@@ -374,10 +348,6 @@ legend {
 .check-label input {
   width: 16px;
   min-height: 16px;
-}
-
-.important-toggle {
-  justify-self: start;
 }
 
 .modal-actions {
@@ -417,7 +387,6 @@ legend {
 
   .filters,
   .form-grid,
-  .role-grid,
   .meta-grid {
     grid-template-columns: 1fr;
   }
