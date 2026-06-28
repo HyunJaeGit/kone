@@ -14,9 +14,6 @@ function openDatabase(): Promise<IDBDatabase> {
         ? request.transaction!.objectStore(FAQ_STORE)
         : db.createObjectStore(FAQ_STORE, { keyPath: "id" });
 
-      if (!store.indexNames.contains("sourceId")) {
-        store.createIndex("sourceId", "sourceId", { unique: false });
-      }
       if (!store.indexNames.contains("portalName")) {
         store.createIndex("portalName", "portalName", { unique: false });
       }

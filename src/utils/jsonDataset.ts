@@ -52,16 +52,21 @@ function normalizeRoleType(value: unknown): RoleType | null {
   return isRoleType(role) ? role : null;
 }
 
-function splitNoteAndSourceId(note: string): { note: string; sourceId: string } {
-  const match = note.match(/원본\s*ID\s*:\s*([^\s,]+)/i);
-  if (!match) {
-    return { note, sourceId: "" };
+function removeSourceIdFromNote(note: string): string {
+  const marker = note.match(/원본\s*ID\s*:/i);
+  if (!marker || marker.index === undefined) {
+    return note;
   }
 
-  return {
-    note: note.replace(match[0], "").replace(/\s{2,}/g, " ").trim(),
-    sourceId: match[1],
-  };
+  const before = note.slice(0, marker.index).trim();
+  const after = note.slice(marker.index + marker[0].length);
+  const remaining = after
+    .split(",")
+    .map((part) => part.trim())
+    .filter((part) => part && !/^[a-z0-9-]+$/i.test(part))
+    .join(", ");
+
+  return [before, remaining].filter(Boolean).join(" ").trim();
 }
 
 function normalizeDateFromRaw(raw: Record<string, unknown>): string | null {
@@ -88,7 +93,6 @@ function toOrderedFaq(faq: FaqCase): FaqCase {
     answer: faq.answer,
     registeredDate: faq.registeredDate,
     note: faq.note,
-    sourceId: faq.sourceId,
   };
 }
 
@@ -154,8 +158,7 @@ export function normalizeDataset(input: unknown, existingFaqs: FaqCase[] = []): 
     const answer = asString(valueFromAnyKey(raw, ["answer", "답변"])).trim();
     const registeredDate = normalizeDateFromRaw(raw);
     const rawNote = asString(valueFromAnyKey(raw, ["note", "비고"])).trim();
-    const splitNote = splitNoteAndSourceId(rawNote);
-    const sourceId = asString(valueFromAnyKey(raw, ["sourceId", "원본 ID"]), splitNote.sourceId).trim() || splitNote.sourceId;
+    const note = removeSourceIdFromNote(rawNote);
 
     if (!isPortalName(portalName)) {
       throw new Error(`${index + 1}번째 FAQ의 portalName이 허용값이 아닙니다.`);
@@ -189,8 +192,7 @@ export function normalizeDataset(input: unknown, existingFaqs: FaqCase[] = []): 
       question,
       answer,
       registeredDate,
-      note: splitNote.note,
-      sourceId,
+      note,
     });
 
     if (!valueFromAnyKey(raw, ["id", "ID"])) {
@@ -209,8 +211,8 @@ export function normalizeDataset(input: unknown, existingFaqs: FaqCase[] = []): 
       warnings.push(`${index + 1}번째 FAQ의 createdAt을 registeredDate로 변환했습니다.`);
     }
 
-    if (!valueFromAnyKey(raw, ["sourceId", "원본 ID"]) && splitNote.sourceId) {
-      warnings.push(`${index + 1}번째 FAQ의 비고에서 sourceId(${splitNote.sourceId})를 분리했습니다.`);
+    if (rawNote !== note) {
+      warnings.push(`${index + 1}번째 FAQ의 비고에서 원본 ID 정보를 제거했습니다.`);
     }
 
     normalized.push(faq);
@@ -237,23 +239,16 @@ export function findDuplicateIds(faqs: FaqCase[]): string[] {
 
 export function removeDuplicateFaqs(incoming: FaqCase[], existing: FaqCase[]): FaqCase[] {
   const ids = new Set(existing.map((faq) => faq.id).filter(Boolean));
-  const sourceIds = new Set(existing.map((faq) => faq.sourceId).filter(Boolean));
   const questions = new Set(existing.map((faq) => faq.question.trim()).filter(Boolean));
 
   return incoming.filter((faq) => {
     if (ids.has(faq.id)) {
       return false;
     }
-    if (faq.sourceId && sourceIds.has(faq.sourceId)) {
-      return false;
-    }
     if (questions.has(faq.question.trim())) {
       return false;
     }
     ids.add(faq.id);
-    if (faq.sourceId) {
-      sourceIds.add(faq.sourceId);
-    }
     questions.add(faq.question.trim());
     return true;
   });

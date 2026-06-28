@@ -9,7 +9,8 @@ export type RoleType =
   | "학교관리자"
   | "확인 필요"
   | "보조교사"
-  | "학생";
+  | "학생"
+  | "학부모";
 
 export interface FaqCase {
   id: string;
@@ -20,7 +21,6 @@ export interface FaqCase {
   answer: string;
   registeredDate: string;
   note: string;
-  sourceId: string;
 }
 
 export interface FaqDataset {

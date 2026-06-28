@@ -15,7 +15,6 @@ const searchableFields: Array<keyof FaqCase> = [
   "answer",
   "registeredDate",
   "note",
-  "sourceId",
 ];
 
 function includesText(value: unknown, keyword: string): boolean {

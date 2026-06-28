@@ -22,7 +22,6 @@ type FormState = {
   answer: string;
   registeredDate: string;
   note: string;
-  sourceId: string;
 };
 
 function getEmptyForm(existingFaqs: FaqCase[]): FormState {
@@ -35,7 +34,6 @@ function getEmptyForm(existingFaqs: FaqCase[]): FormState {
     answer: "",
     registeredDate: registeredDateToInputDate(toRegisteredDate()),
     note: "",
-    sourceId: "",
   };
 }
 
@@ -49,7 +47,6 @@ function toFormState(faq: FaqCase): FormState {
     answer: faq.answer,
     registeredDate: registeredDateToInputDate(faq.registeredDate),
     note: faq.note,
-    sourceId: faq.sourceId,
   };
 }
 
@@ -62,7 +59,6 @@ function toFaqInput(form: FormState): Omit<FaqCase, "id"> {
     answer: form.answer.trim(),
     registeredDate: inputDateToRegisteredDate(form.registeredDate),
     note: form.note.trim(),
-    sourceId: form.sourceId.trim(),
   };
 }
 
@@ -164,8 +160,7 @@ function App() {
     <main className="app">
       <header className="topbar">
         <div>
-          <p className="eyebrow">K1 FAQ Local Tool</p>
-          <h1>케이원 FAQ 사례 검색도구</h1>
+          <h1>FAQ 검색도구</h1>
         </div>
         <div className="top-actions">
           <select
@@ -203,12 +198,16 @@ function App() {
       )}
 
       <section className="toolbar">
+        <div className="toolbar-head">
+          <strong>검색 및 필터</strong>
+          <span>포털구분, 문의유형, 권한유형 기준으로 좁혀볼 수 있습니다.</span>
+        </div>
         <label className="search-field">
           <Search size={18} />
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="ID, 포털구분, 문의유형, 권한유형, 질문, 답변, 등록일자, 비고, 원본 ID 검색"
+            placeholder="ID, 포털구분, 문의유형, 권한유형, 질문, 답변, 등록일자, 비고 검색"
           />
         </label>
         <div className="filters">
@@ -234,8 +233,14 @@ function App() {
       </section>
 
       <section className="summary">
-        <strong>{visibleFaqs.length.toLocaleString("ko-KR")}</strong>
-        <span>/ {faqs.length.toLocaleString("ko-KR")}건</span>
+        <div>
+          <span>검색 결과</span>
+          <strong>{visibleFaqs.length.toLocaleString("ko-KR")}건</strong>
+        </div>
+        <div>
+          <span>전체 사례</span>
+          <strong>{faqs.length.toLocaleString("ko-KR")}건</strong>
+        </div>
       </section>
 
       <section className="faq-list">
@@ -248,9 +253,9 @@ function App() {
             <article className="faq-card" key={faq.id}>
               <div className="card-head">
                 <div className="badges">
-                  <span className="badge">{faq.portalName}</span>
-                  <span className="badge">{faq.inquiryType}</span>
-                  <span className="badge">{faq.roleType}</span>
+                  <span className="badge portal">{faq.portalName}</span>
+                  <span className="badge inquiry">{faq.inquiryType}</span>
+                  <span className="badge role">{faq.roleType}</span>
                 </div>
                 <div className="card-actions">
                   <button type="button" className="icon-button" aria-label="수정" onClick={() => openEditForm(faq)}>
@@ -261,8 +266,24 @@ function App() {
                   </button>
                 </div>
               </div>
-              <h2>{faq.question}</h2>
-              <p className="answer">{faq.answer}</p>
+              <div className="record-line">
+                <span>ID {faq.id}</span>
+                <span>{faq.registeredDate}</span>
+              </div>
+              <div className="content-block question-block">
+                <span>질문</span>
+                <h2>{faq.question}</h2>
+              </div>
+              <div className="content-block answer-block">
+                <span>답변</span>
+                <p>{faq.answer}</p>
+              </div>
+              {faq.note && (
+                <div className="content-block note-block">
+                  <span>비고</span>
+                  <p>{faq.note}</p>
+                </div>
+              )}
               <dl className="meta-grid">
                 <div><dt>포털구분</dt><dd>{faq.portalName}</dd></div>
                 <div><dt>ID</dt><dd>{faq.id}</dd></div>
@@ -270,7 +291,6 @@ function App() {
                 <div><dt>권한유형</dt><dd>{faq.roleType}</dd></div>
                 <div><dt>등록일자</dt><dd>{faq.registeredDate}</dd></div>
                 <div><dt>비고</dt><dd>{faq.note || "-"}</dd></div>
-                <div><dt>원본 ID</dt><dd>{faq.sourceId || "-"}</dd></div>
               </dl>
             </article>
           ))
@@ -317,10 +337,6 @@ function App() {
                   onChange={(event) => setForm({ ...form, registeredDate: event.target.value })}
                   required
                 />
-              </label>
-              <label>
-                원본 ID
-                <input value={form.sourceId} onChange={(event) => setForm({ ...form, sourceId: event.target.value })} />
               </label>
             </div>
             <label>
