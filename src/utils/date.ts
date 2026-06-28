@@ -5,33 +5,33 @@ export function toKstIsoString(date = new Date()): string {
   return `${isoLike}+09:00`;
 }
 
-export function spreadsheetDateToKstIso(value: string): string | null {
+export function toRegisteredDate(date = new Date()): string {
+  const kst = toKstIsoString(date);
+  return kst.slice(0, 10).replace(/-/g, ".");
+}
+
+export function inputDateToRegisteredDate(value: string): string {
+  return value.replace(/-/g, ".");
+}
+
+export function registeredDateToInputDate(value: string): string {
+  return value.replace(/\./g, "-");
+}
+
+export function normalizeRegisteredDate(value: string): string | null {
   const trimmed = value.trim();
-  const match = trimmed.match(/^(\d{4})[.-](\d{1,2})[.-](\d{1,2})$/);
+  const match = trimmed.match(/^(\d{4})[.-](\d{1,2})[.-](\d{1,2})/);
 
   if (!match) {
     return null;
   }
 
   const [, year, month, day] = match;
-  return `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}T00:00:00+09:00`;
+  return `${year}.${month.padStart(2, "0")}.${day.padStart(2, "0")}`;
 }
 
-export function formatKoreanDateTime(value: string): string {
-  if (!value) {
-    return "-";
-  }
-
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return value;
-  }
-
-  return new Intl.DateTimeFormat("ko-KR", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: "Asia/Seoul",
-  }).format(date);
+export function isoToRegisteredDate(value: string): string | null {
+  return normalizeRegisteredDate(value.slice(0, 10));
 }
 
 export function formatBackupTimestamp(date = new Date()): string {

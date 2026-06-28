@@ -1,25 +1,21 @@
 import type { FaqCase, FaqFilters } from "../types/faq";
 
 export const DEFAULT_FILTERS: FaqFilters = {
+  portalName: "all",
   inquiryType: "all",
-  role: "all",
-  reviewStatus: "all",
-  important: "all",
-  portal: "all",
-  category: "all",
-  subCategory: "all",
+  roleType: "all",
 };
 
 const searchableFields: Array<keyof FaqCase> = [
+  "id",
+  "portalName",
   "inquiryType",
+  "roleType",
   "question",
   "answer",
+  "registeredDate",
   "note",
   "sourceId",
-  "portal",
-  "category",
-  "subCategory",
-  "detail",
 ];
 
 function includesText(value: unknown, keyword: string): boolean {
@@ -37,11 +33,13 @@ export function filterFaqs(faqs: FaqCase[], query: string, filters: FaqFilters):
 
   return faqs.filter((faq) => {
     const matchesQuery =
-      !keyword ||
-      searchableFields.some((field) => includesText(faq[field], keyword)) ||
-      includesText(faq.roles, keyword);
+      !keyword || searchableFields.some((field) => includesText(faq[field], keyword));
 
     if (!matchesQuery) {
+      return false;
+    }
+
+    if (filters.portalName !== "all" && faq.portalName !== filters.portalName) {
       return false;
     }
 
@@ -49,27 +47,7 @@ export function filterFaqs(faqs: FaqCase[], query: string, filters: FaqFilters):
       return false;
     }
 
-    if (filters.role !== "all" && !faq.roles.includes(filters.role)) {
-      return false;
-    }
-
-    if (filters.reviewStatus !== "all" && faq.reviewStatus !== filters.reviewStatus) {
-      return false;
-    }
-
-    if (filters.important === "important" && !faq.important) {
-      return false;
-    }
-
-    if (filters.portal !== "all" && faq.portal !== filters.portal) {
-      return false;
-    }
-
-    if (filters.category !== "all" && faq.category !== filters.category) {
-      return false;
-    }
-
-    if (filters.subCategory !== "all" && faq.subCategory !== filters.subCategory) {
+    if (filters.roleType !== "all" && faq.roleType !== filters.roleType) {
       return false;
     }
 

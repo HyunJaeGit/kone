@@ -1,25 +1,25 @@
+export type PortalName = "국가기초학력지원포털" | "학업성취도평가지원포털";
+
 export type InquiryType = "계정" | "권한" | "서비스이용" | "오류" | "기타";
 
-export type ReviewStatus = "confirmed" | "needs_review" | "deprecated";
-
-export type Portal = "국가기초학력지원포털" | "학업성취도평가지원포털";
+export type RoleType =
+  | "학습지원담당교원"
+  | "담임교사"
+  | "교과목교사"
+  | "학교관리자"
+  | "확인 필요"
+  | "보조교사";
 
 export interface FaqCase {
   id: string;
-  sourceId: string;
+  portalName: PortalName;
   inquiryType: InquiryType;
-  roles: string[];
+  roleType: RoleType;
   question: string;
   answer: string;
+  registeredDate: string;
   note: string;
-  reviewStatus: ReviewStatus;
-  important: boolean;
-  createdAt: string;
-  updatedAt: string;
-  portal?: Portal;
-  category?: string;
-  subCategory?: string;
-  detail?: string;
+  sourceId: string;
 }
 
 export interface FaqDataset {
@@ -32,11 +32,7 @@ export interface FaqDataset {
 }
 
 export interface FaqFilters {
+  portalName: PortalName | "all";
   inquiryType: InquiryType | "all";
-  role: string;
-  reviewStatus: ReviewStatus | "all";
-  important: "all" | "important";
-  portal: Portal | "all";
-  category: string;
-  subCategory: string;
+  roleType: RoleType | "all";
 }
