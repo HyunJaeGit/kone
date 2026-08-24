@@ -6,6 +6,9 @@
 
 별도 서버 없이 브라우저 IndexedDB에 데이터를 저장하며, JSON 파일을 이용해 백업하거나 다른 환경으로 데이터를 옮길 수 있습니다.
 
+### Live Demo
+https://hyunjaegit.github.io/kone/
+
 ---
 
 ## 주요 기능
